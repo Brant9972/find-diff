@@ -3,7 +3,7 @@ import html, json, re, time, urllib.parse as parse, urllib.request as http
 from pathlib import Path
 from urllib.error import HTTPError
 
-names = """柳翰雅 藍又時 蕭景鴻 張書偉 葉乃文 郭品超 劉容嘉 楊銘威 賴薇如 蔡頤榛 張芯瑜 賴銘偉 張甯兒 黃喬歆 許維恩 吳姍儒 陳乃榮 陳德修 卓君澤 張棋惠 翁滋蔓 房思瑜 黃騰浩 高宇蓁 蔡黃汝 王瞳 林彥君 崔始源 鄭容和 李準基 李昇基 張根碩 宋承憲 李孝利 張娜拉 李聖經 金泰希 趙寅成 金裕貞 金多美 李俊昊 金所泫 鄭秀妍 曹圭賢 李赫宰 周杰倫 蔡依林 王心凌 楊丞琳""".split()
+names = """竇智孔 劉書宏 許仁杰 曾昱嘉 簡廷芮 宇珊 祝釩剛 黃玉榮 陳建寧 黃瀞怡 郭婕祈 簡愷樂 林舒語 楊千霈 黃小柔 賴琳恩 杜力 小炳 大炳 白家綺 艾成 汪建民 曾子余 潘若迪 蕭秉治 羅美玲 曾靜玟 倪子鈞 廖威廉 江宏傑 林莎 張家瑋 謝瓊煖 海裕芬 洪百榕 林健寰 江祖平 霍正奇 林佑星 陳孝萱 郭碧婷 楊雅筑 謝佳見 蔡詩芸 紀言愷 蔡瑞雪 王家梁 何篤霖 陳子強 林昀希""".split()
 out = Path("draft")
 out.mkdir(exist_ok=True)
 def get(url):

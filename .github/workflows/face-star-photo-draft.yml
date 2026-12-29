@@ -1,0 +1,23 @@
+name: Face Star portrait candidates (review only)
+on:
+  push:
+    branches: [codex/face-star-portraits-20261229]
+    paths: ['singer/portrait-review/**', '.github/workflows/face-star-photo-draft.yml']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the exact file pages and prepare licensed portrait candidates
+        run: python3 singer/portrait-review/sources.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: face-star-review-only
+          path: draft/
+          retention-days: 7

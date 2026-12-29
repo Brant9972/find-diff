@@ -99,14 +99,17 @@ function message(text,kind=""){el.message.textContent=text;el.message.className=
 function updateRoundOption(){
  const mode=el.quizMode.value,count=pool(mode,el.excludeLow.checked).length;
  const all=el.roundSize.value==="all",cap=Number(el.roundSize.value)/10;
- el.roundSize.querySelector('option[value="all"]').textContent="全部（"+count+"）";
+ el.roundSize.querySelector('option[value="all"]').textContent=window.innerWidth<=380?"全部":"全部（"+count+"）";
  for(const b of levelButtons){
   b.disabled=all;b.setAttribute("aria-pressed",String(!all&&draftLevel===b.dataset.level));
  }
  const info=all?"全題庫不限難度":el.excludeLow.checked?"不含港陸":mode==="korea"?"只出韓流題":"港陸最多 "+cap+" 題";
  const intro=topics.get(mode)?.description||({easy:"先從熟面孔開始",normal:"熟面孔搭配少量挑戰",hard:"考考你的追星記憶"})[draftLevel];
  el.setupInfo.textContent=(all?"":intro+" · ")+count+" 位 · "+info;
- for(const b of el.topicTray.children)b.setAttribute("aria-pressed",String(b.value===mode));
+ for(const b of el.topicTray.children){
+  b.setAttribute("aria-pressed",String(b.value===mode));
+  b.firstElementChild.textContent=pool(b.value,el.excludeLow.checked).length+" 位";
+ }
  el.startRound.disabled=!count;
 }
 function showMode(){
@@ -378,7 +381,7 @@ async function init(){
    el.topics.append(option);
    const shortcut=document.createElement("button"), count=document.createElement("span");
    shortcut.type="button";shortcut.value=t.mode;shortcut.disabled=option.disabled;
-   shortcut.textContent=t.label;count.textContent=pool(t.mode).length+" 位";
+   shortcut.textContent=t.label;
    shortcut.append(count);
    shortcut.addEventListener("click",()=>{
     el.quizMode.value=t.mode;updateRoundOption();showTopics(false);

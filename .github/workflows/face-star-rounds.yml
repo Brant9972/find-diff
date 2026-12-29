@@ -1,0 +1,39 @@
+name: Face Star themes and release verification
+on:
+  push:
+    paths:
+      - 'singer/**'
+      - '.github/workflows/face-star-rounds.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rounds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node singer/qa-regional-draw.cjs
+          node singer/validate-primary-markets.cjs
+          python singer/prepare_hints.py
+      - run: npm install --no-save --package-lock=false puppeteer-core@24
+      - name: Play reviewed photos in mobile Chrome
+        run: |
+          python -m http.server 8107 --bind 127.0.0.1 >/tmp/quiz-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          node singer/qa-face-star.cjs
+      - name: Compare deployed files and replay the same questions on Pages
+        if: github.ref == 'refs/heads/main'
+        run: node singer/qa-face-star.cjs --live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: face-star-mobile-screens
+          path: qa-output
+          retention-days: 5

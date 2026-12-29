@@ -216,7 +216,13 @@ const server=http.createServer((req,res)=>{
   await page.click("#next");
   assert(await page.$eval("#roundSummary",e=>!e.hidden),"Reveal flow skipped round summary");
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Reveal control overflows mobile width");
-  await page.evaluate(()=>localStorage.setItem("singer-face-quiz-v1",JSON.stringify({version:1,mode:"singer",roundSize:10,deck:["qa1"],pos:0,stage:3,hintUsed:true,tried:[],finished:false,won:false,score:0,correct:0,completed:0})));
+  await page.evaluate(()=>localStorage.setItem("singer-face-quiz-v1",JSON.stringify({version:1,mode:"singer",roundSize:10,deck:["qa1"],pos:0,stage:3,hintUsed:false,tried:[],finished:false,won:false,score:0,correct:0,completed:0})));
+  await page.reload();await page.waitForFunction(()=>!document.getElementById("hintButton").disabled);
+  assert.equal(await page.$eval("#revealMore",e=>e.textContent),"扣 20 分，揭露全臉");
+  await page.click("#hintButton");
+  assert.equal(await page.$eval("#revealMore",e=>e.textContent),"扣 10 分，揭露全臉","Clue cost must update immediately when using a hint at the chin stage");
+  assert.equal((await snapshot()).stage,3);
+  assert.equal((await snapshot()).score,0);
   await page.reload();await page.waitForFunction(()=>!document.getElementById("revealMore").disabled);
   assert(await page.$eval("#revealMore",e=>e.textContent.includes("扣 10 分，揭露全臉")),"Clue button ignored the work-hint score floor");
   await page.click("#revealMore");await guess("測試甲");
@@ -305,7 +311,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(saved.mode,"actor");
   assert.equal(saved.deck.length,20);
   assert(saved.deck.every(id=>actorIds.has(id)),"Actor mode drew a singer-only question");
-  assert.equal(await page.$eval(".edition",e=>e.textContent),"華語演員篇");
+  assert.equal(await page.$eval("#roundLabel",e=>e.textContent),"演員 · 普通");
   await guess("錯誤提示");
   const actorCurrent=saved.deck[0];
   await page.reload();await page.waitForFunction(()=>!document.getElementById("answer").disabled);
@@ -413,7 +419,7 @@ const server=http.createServer((req,res)=>{
    const s=await snapshot();
    assert.equal(s.mode,mode);assert.equal(s.deck.length,bank.questions.length);
    assert(s.deck.every(id=>bank.questions.some(q=>q.id===id)),"Category leaked unrelated people");
-   assert.equal(await page.$eval("#quizMode option:last-child",e=>e.value),"mixed","Mixed must remain last for keyboard End");
+   assert.equal(await page.$eval("#quizMode optgroup:first-child option:last-child",e=>e.value),"mixed");
    assert.equal(await page.title(),"猜"+label+"・五官挑戰");
    await page.click("#hintButton");
    assert(await page.$eval("#hintText",(e,k)=>e.textContent.includes(k),kind));
@@ -450,7 +456,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>!document.getElementById("answer").disabled);
   saved=await snapshot();
   assert.equal(new Set(saved.deck).size,10);
-  assert.deepEqual(saved.deck,visited.slice(0,10),"Exhausted pool did not use the least-recently seen people");
+  assert.deepEqual(new Set(saved.deck),new Set(visited.slice(0,10)),"Exhausted pool did not use the least-recently seen people");
   fixtures.questions=originalFixtures;
   // Old creator saves migrate to a supported mode; creator data is kept as an archive.
   await page.evaluate(()=>localStorage.setItem("singer-face-quiz-v1",JSON.stringify({version:1,mode:"creator",roundSize:20,deck:["qa301"],pos:0})));

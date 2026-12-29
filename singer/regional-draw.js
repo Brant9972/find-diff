@@ -27,28 +27,59 @@
    return {id:q.id,region,key:-Math.log(u)/weight};
   }).sort((a,b)=>a.key-b.key).map(({id,region})=>({id,region}));
  }
- function makeDeck(items,history,limit,policy,rng=Math.random){
-  const eligible=new Set(items.map(q=>q.id)),seen=new Set(history);
-  const unseen=weightedOrder(items.filter(q=>!seen.has(q.id)),policy,rng);
-  const wanted=Math.min(limit,unseen.length),allItems=limit>=items.length;
-  const share=Number(policy?.mainlandHongkongMaxShareForShortRounds);
-  const useCap=!allItems&&Number.isFinite(share)&&share>=0&&share<=1;
-  const maxLow=useCap?Math.floor(limit*share):Infinity;
-  const chosen=[],deferred=[];let selectedLow=0;
-  for(const entry of unseen){
-   if(chosen.length>=wanted)break;
-   if(useCap&&low(entry.region)&&selectedLow>=maxLow){deferred.push(entry);continue;}
-   chosen.push(entry.id);
-   if(low(entry.region))selectedLow++;
-  }
-  // If the remaining unseen pool has mostly HK/Mainland people, show those
-  // rather than repeating people who have already appeared.
-  for(const entry of deferred){
-   if(chosen.length>=wanted)break;
-   chosen.push(entry.id);
-  }
-  const older=history.filter(id=>eligible.has(id));
-  return [...chosen,...older].slice(0,limit);
+ // A positive answer history makes this face more familiar to this device.
+ function tierOf(id,catalog,history){
+  const value=catalog?.tierById?.[id]??1;
+  const score=history?.[id]||0;
+  return Math.max(0,Math.min(2,value+(score<=-2?1:score>=2?-1:0)));
  }
- return {regionOf,weightedOrder,makeDeck};
+ const splits={easy:[9,1,0],normal:[6,3,1],hard:[3,4,3]};
+ function shuffle(items,rng){
+  for(let i=items.length-1;i>0;i--){
+   const j=Math.min(i,Math.floor(rng()*(i+1)));
+   [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+ }
+ function makeDeck(items,history,limit,policy,rng=Math.random,options={}){
+  const all=options.all??(limit>=items.length);
+  const pool=[...new Map(items.map(q=>[q.id,q])).values()].filter(q=>!options.excludeLow||!low(regionOf(q,policy)));
+  const available=new Set(pool.map(q=>q.id));
+  const recent=history.slice(-150).filter(id=>available.has(id));
+  const seen=new Set(recent);
+  const ranked=weightedOrder(pool,policy,rng);
+  if(all)return [...ranked.filter(q=>!seen.has(q.id)),...ranked.filter(q=>seen.has(q.id))].slice(0,limit).map(q=>q.id);
+  const cap=options.excludeLow?0:Math.floor(limit*Math.min(.1,Math.max(0,Number(policy?.mainlandHongkongMaxShareForShortRounds??.1)||0)));
+  const wanted=Math.min(limit,ranked.filter(q=>!low(q.region)).length+cap,pool.length);
+  const difficulty=Object.hasOwn(splits,options.difficulty)?options.difficulty:"normal";
+  const [common,regular]=splits[difficulty];
+  const slots=shuffle(Array.from({length:wanted},(_,i)=>i<Math.round(common*wanted/10)?0:i<Math.round((common+regular)*wanted/10)?1:2),rng);
+  // For small themes recycle the least recent group in random order. A face
+  // in the last 150 may only return when the remaining pool cannot fill a round.
+  const older=new Set(recent.slice(0,Math.max(limit,Math.ceil(recent.length/3))));
+  const rankedGroups=[[],[],[]];
+  for(const q of ranked){
+   q.tier=tierOf(q.id,options.catalog,options.familiarity);
+   rankedGroups[!seen.has(q.id)?0:older.has(q.id)?1:2].push(q);
+  }
+  const chosen=[],used=new Set();
+  let usedLow=0;
+  function pick(group,tier,filter){
+   return group.find(q=>!used.has(q.id)&&(!low(q.region)||usedLow<cap)&&filter(q.tier,tier));
+  }
+  for(const tier of slots){
+   let next;
+   for(const group of rankedGroups){
+    next=pick(group,tier,(a,b)=>a===b)||
+         pick(group,tier,(a,b)=>a<2&&Math.abs(a-b)===1)||
+         pick(group,tier,a=>a<2||difficulty!=="easy");
+    if(next)break;
+   }
+   if(!next)next=pick(ranked,tier,()=>true);
+   if(!next)break;
+   chosen.push(next.id);used.add(next.id);if(low(next.region))usedLow++;
+  }
+  return chosen;
+ }
+ return {regionOf,low,weightedOrder,makeDeck,tierOf};
 });

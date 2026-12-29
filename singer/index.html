@@ -1,55 +1,93 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12111d">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14101e">
 <title>猜明星・五官挑戰</title>
-<meta name="description" content="歌手、演員、綜藝或全部混合模式。輸入名字，從五官線索猜出熟悉的明星。">
-<link rel="stylesheet" href="./style.css?v=reveal-more-20261029">
-<script defer src="./regional-draw.js?v=regional-20261108"></script>
-<script defer src="./game.js?v=soyeon-photo-20261109"></script>
+<meta name="description" content="從一雙眼睛認出你熟悉的明星。台灣偶像劇、MP3 金曲、韓流與放學後的綜藝，三種難度隨你選。">
+<link rel="stylesheet" href="./style.css?v=stages-261229a">
+<script defer src="./quiz-catalog.js?v=stages-261229a"></script>
+<script defer src="./regional-draw.js?v=stages-261229a"></script>
+<script defer src="./game.js?v=stages-261229a"></script>
 </head>
 <body>
 <main>
-<header><a class="brand" href="./">FACE<span>／</span>STAR</a><span class="edition">華語歌手篇</span></header>
-<section class="intro"><p class="eyebrow">看五官，猜聲音</p><h1>這雙眼睛，<br>你認得嗎？</h1><p class="sub">輸入名字，或扣分直接揭露更多五官。</p></section>
-<section class="mode-options" aria-label="遊戲類別"><label for="quizMode">挑戰類別</label><select id="quizMode" disabled><option value="singer">歌手</option><option value="actor">演員</option><option value="variety">綜藝</option><option value="mixed">全部混合</option></select><p>選擇類別與關數，按「開始新回合」套用。</p></section>
-<section class="round-options" aria-label="每回合關數">
-<label for="roundSize">每回合</label>
-<select id="roundSize" disabled><option value="10">10 關</option><option value="20">20 關</option><option value="all">全部題庫</option></select>
-<button id="startRound" type="button" disabled>開始新回合</button>
+<header>
+ <a class="brand" href="./" aria-label="FACE STAR 首頁"><svg viewBox="0 0 42 28" width="35" height="24" aria-hidden="true"><path d="M2 14Q21-9 40 14Q21 37 2 14Z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M21 4Q22 13 31 14Q22 15 21 24Q20 15 11 14Q20 13 21 4Z" fill="currentColor"/></svg>FACE<span>／</span>STAR</a>
+ <span class="edition">五官挑戰</span>
+</header>
+<section class="intro"><h1>這雙眼睛，你認得嗎？</h1><p class="eyebrow">看五官，猜明星</p></section>
+<section class="setup" aria-label="回合設定">
+ <div class="setup-row">
+  <label for="quizMode" class="sr-only">挑戰類別</label>
+  <select id="quizMode" disabled>
+   <optgroup label="經典分類"><option value="singer">歌手</option><option value="actor">演員</option><option value="variety">綜藝</option><option value="mixed">全部混合</option></optgroup>
+   <optgroup id="topics" label="青春主題"></optgroup>
+  </select>
+  <label for="roundSize" class="sr-only">每回合</label>
+  <select id="roundSize" disabled><option value="10">10 關</option><option value="20">20 關</option><option value="all">全部題庫</option></select>
+ </div>
+ <div class="sets">
+  <div class="levels" role="group" aria-label="難度">
+   <button type="button" data-level="easy" aria-pressed="false">簡單</button>
+   <button type="button" data-level="normal" aria-pressed="true">普通</button>
+   <button type="button" data-level="hard" aria-pressed="false">困難</button>
+  </div>
+  <label class="switch"><input type="checkbox" id="excludeLow"><span aria-hidden="true"></span>排除港陸</label>
+ </div>
+ <p id="setupInfo" aria-live="polite">載入中…</p>
+ <button id="startRound" type="button" disabled>開始新回合</button>
 </section>
-<div class="stats" aria-label="遊戲統計"><span>第 <b id="round">—</b> 題</span><span>答對 <b id="correct">0</b></span><span>積分 <b id="score">0</b></span></div>
-<section class="play" aria-label="猜歌手遊戲">
-<section id="roundSummary" class="round-summary" aria-labelledby="summaryTitle" hidden>
-<p id="summaryMode" class="eyebrow"></p>
-<h2 id="summaryTitle" tabindex="-1">本回合結算</h2>
-<p class="summary-score"><strong id="summaryScore">0</strong><span>總分</span></p>
-<dl class="summary-stats"><div><dt>答對題數</dt><dd id="summaryCorrect">0／0</dd></div><div><dt>答對率</dt><dd id="summaryRate">0%</dd></div></dl>
-<button id="summaryRestart" type="button">再玩一回合</button>
-<p class="summary-note">可在上方選擇類別與關數，再開始新回合。</p>
+<section id="playhead" tabindex="-1" aria-label="目前回合">
+ <p class="sub" id="roundLabel"></p>
+ <div class="stats"><span>第 <b id="round">—</b> 題</span><span>答對 <b id="correct">0</b></span><span>積分 <b id="score">0</b></span></div>
 </section>
-<div class="photo-card" id="photoCard">
-<img id="portrait" alt="本題人物的五官線索" decoding="async" draggable="false" hidden>
-<div id="photoMessage" role="status">題庫載入中…</div>
-<div class="photo-tag" id="photoTag" hidden>線索 1／5 · 眼睛</div>
-</div>
-<ol class="stages" aria-label="照片揭露進度"><li data-stage="0">眼睛</li><li data-stage="1">鼻子</li><li data-stage="2">嘴巴</li><li data-stage="3">下巴</li><li data-stage="4">全臉</li></ol>
-<p id="message" class="message" role="status" aria-live="polite">先從眼睛開始。</p>
-<section id="hintPanel" class="work-hint" aria-label="作品提示" hidden>
-<button id="hintButton" type="button" class="hint-button" disabled>看作品提示</button>
-<p id="hintNote" class="hint-note">本題答對少 20 分，最低 10 分；不影響五官線索。</p>
-<p id="hintText" class="hint-text" role="status" aria-live="polite" hidden></p>
+<section class="play" aria-label="猜明星遊戲">
+ <section id="roundSummary" class="round-summary" aria-labelledby="summaryTitle" hidden>
+  <p id="summaryMode" class="eyebrow"></p><h2 id="summaryTitle" tabindex="-1">本回合結算</h2>
+  <p class="summary-score"><strong id="summaryScore">0</strong> 分</p>
+  <dl class="summary-stats"><div><dt>答對題數</dt><dd id="summaryCorrect">0／0</dd></div><div><dt>答對率</dt><dd id="summaryRate">0%</dd></div></dl>
+  <button id="summaryRestart" type="button">再玩一回合</button>
+  <a href="#quizMode" class="return">回到選題設定</a>
+ </section>
+ <div class="photo-card" id="photoCard">
+  <div class="aperture"><img id="portrait" alt="本題人物的五官線索" decoding="async" draggable="false" hidden></div>
+  <div id="photoMessage" role="status">題庫載入中…</div>
+  <div class="photo-tag" id="photoTag" hidden>線索 1／5 · 眼睛</div>
+  <div id="potential" hidden></div>
+ </div>
+ <ol class="stages" aria-label="照片揭露進度"><li data-stage="0">眼睛</li><li data-stage="1">鼻子</li><li data-stage="2">嘴巴</li><li data-stage="3">下巴</li><li data-stage="4">全臉</li></ol>
+ <p id="message" class="message" role="status" aria-live="polite">先從眼睛開始。</p>
+ <form id="guessForm" autocomplete="off">
+  <label for="answer" class="sr-only">人物姓名</label>
+  <div class="answer-row"><input id="answer" name="answer" type="text" maxlength="60" placeholder="輸入姓名或藝名" enterkeyhint="go" autocapitalize="off" spellcheck="false" disabled><button id="submit" type="submit" disabled>猜！</button></div>
+ </form>
+ <div id="choices" role="group" aria-label="四選一，答錯即揭曉" hidden></div>
+ <section id="hintPanel" class="work-hint" aria-label="求救" hidden>
+  <div class="help">
+   <button id="hintButton" type="button" disabled>看作品提示</button>
+   <button id="initialButton" type="button" disabled>姓氏提示</button>
+   <button id="choiceButton" type="button" disabled>四選一</button>
+  </div>
+  <p id="hintText" role="status" aria-live="polite" hidden></p>
+  <p id="initialText" role="status" hidden></p>
+  <p id="hintNote"></p>
+ </section>
+ <div class="actions"><button id="revealMore" type="button" disabled>扣 20 分，揭露鼻子</button><button id="giveup" class="quiet" type="button" disabled>想不到，揭曉答案</button></div>
+ <div id="result" class="result" hidden></div>
+ <button id="next" type="button" hidden>下一位 →</button>
+ <details id="credits" hidden><summary>照片來源與授權</summary><p id="creditText"></p><a id="creditLink" target="_blank" rel="noopener noreferrer">查看原始照片</a>　<a id="licenseLink" target="_blank" rel="noopener noreferrer">授權條款</a><p>照片經過裁切、縮放，並分階段揭露。</p></details>
+ <details id="report" hidden><summary>回報這一題</summary>
+  <label for="reason">哪裡有問題？</label>
+  <select id="reason"><option>照片人物錯誤</option><option>五官位置或畫質</option><option>別名沒有判對</option><option>作品提示錯誤</option><option>其他問題</option></select>
+  <p id="reportText"></p>
+  <button type="button" id="copyReport">複製回報內容</button>
+  <a id="reportLink" rel="noopener noreferrer" target="_blank">到 GitHub 回報 ↗</a>
+  <p id="reportNote" role="status">可以複製傳給出題者。送出 GitHub 問題會公開，請勿填寫個資。</p>
+ </details>
 </section>
-<form id="guessForm" autocomplete="off">
-<label for="answer" class="sr-only">人物姓名</label>
-<div class="answer-row"><input id="answer" name="answer" type="text" maxlength="60" placeholder="他／她是誰？" enterkeyhint="go" autocapitalize="off" spellcheck="false" disabled><button id="submit" type="submit" disabled>猜！</button></div>
-</form>
-<div class="actions"><button id="revealMore" type="button" disabled>扣 20 分，揭露鼻子</button><button id="giveup" class="quiet" type="button" disabled>想不到，揭曉答案</button><button id="next" type="button" hidden>下一位 <span aria-hidden="true">→</span></button></div>
-<div id="result" class="result" hidden></div>
-<details id="credits" hidden><summary>照片來源與授權</summary><p id="creditText"></p><a id="creditLink" target="_blank" rel="noopener noreferrer">查看原始照片</a><p class="credit-note">照片經過裁切、縮放，並分階段揭露。</p></details>
-</section>
-<footer><p id="poolInfo">隨機出題 · 自由作答 · 自動記錄進度</p><button id="restart" class="quiet" type="button">重新開始</button><a href="../full/">也玩玩找碴</a><p id="saveWarning" class="warning" hidden>此瀏覽器無法儲存進度，關閉頁面後可能無法接續。</p></footer>
+<footer><p id="poolInfo">自動記錄進度</p><button id="restart" class="quiet" type="button">重新開始</button><a href="../full/">也玩玩找碴</a><p id="saveWarning" class="warning" hidden>此瀏覽器無法儲存進度，關閉頁面後可能無法接續。</p></footer>
 </main>
 <noscript>此遊戲需要啟用 JavaScript。</noscript>
 </body></html>

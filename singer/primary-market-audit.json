@@ -13,11 +13,11 @@
   ],
   "generatedFrom": "main 題庫及 regional-draw-policy.json",
   "counts": {
-    "taiwan": 805,
+    "taiwan": 807,
     "mainland": 49,
     "hongkong": 282,
     "southeast_asia": 7,
-    "korea": 83
+    "korea": 88
   },
   "entries": [
     {
@@ -9900,16 +9900,100 @@
       "primaryMarket": "korea",
       "reviewStatus": "editorial_classified",
       "reviewBasis": "korean_artist_batch_identity"
+    },
+    {
+      "category": "actors",
+      "id": "tw26_patrick",
+      "name": "施柏宇",
+      "primaryMarket": "taiwan",
+      "reviewStatus": "editorial_classified",
+      "reviewBasis": "primary_career_and_representative_work",
+      "sourceUrls": [
+        "https://news.tvbs.com.tw/entertainment/1358190",
+        "https://zh.wikipedia.org/wiki/%E6%96%BD%E6%9F%8F%E5%AE%87"
+      ]
+    },
+    {
+      "category": "variety",
+      "id": "tw26_sasa",
+      "name": "莎莎",
+      "primaryMarket": "taiwan",
+      "reviewStatus": "editorial_classified",
+      "reviewBasis": "primary_career_and_representative_work",
+      "sourceUrls": [
+        "https://supertaste.tvbs.com.tw/hot/329352",
+        "https://zh.wikipedia.org/wiki/%E9%8D%BE%E6%AC%A3%E6%84%89"
+      ]
+    },
+    {
+      "category": "actors",
+      "id": "kr26_parkminyoung",
+      "name": "朴敏英",
+      "primaryMarket": "korea",
+      "reviewStatus": "editorial_classified",
+      "reviewBasis": "primary_career_and_representative_work",
+      "sourceUrls": [
+        "https://www.cna.com.tw/news/amov/202211210201.aspx",
+        "https://zh.wikipedia.org/wiki/%E6%9C%B4%E6%95%8F%E8%8B%B1"
+      ]
+    },
+    {
+      "category": "actors",
+      "id": "kr26_namjoohyuk",
+      "name": "南柱赫",
+      "primaryMarket": "korea",
+      "reviewStatus": "editorial_classified",
+      "reviewBasis": "primary_career_and_representative_work",
+      "sourceUrls": [
+        "https://www.cna.com.tw/news/amov/201902180056.aspx",
+        "https://zh.wikipedia.org/wiki/%E5%8D%97%E6%9F%B1%E8%B5%AB"
+      ]
+    },
+    {
+      "category": "actors",
+      "id": "kr26_gonghyojin",
+      "name": "孔曉振",
+      "primaryMarket": "korea",
+      "reviewStatus": "editorial_classified",
+      "reviewBasis": "primary_career_and_representative_work",
+      "sourceUrls": [
+        "https://www.elle.com/tw/entertainment/gossip/g14474/2015-kong-hyo-jin-fanmeeting-in-taiwan/",
+        "https://zh.wikipedia.org/wiki/%E5%AD%94%E6%9B%89%E6%8C%AF"
+      ]
+    },
+    {
+      "category": "questions",
+      "id": "kr26_donghae",
+      "name": "李東海",
+      "primaryMarket": "korea",
+      "reviewStatus": "editorial_classified",
+      "reviewBasis": "primary_career_and_representative_work",
+      "sourceUrls": [
+        "https://stars.udn.com/star/story/10092/9142079",
+        "https://zh.wikipedia.org/wiki/%E6%9D%8E%E6%9D%B1%E6%B5%B7"
+      ]
+    },
+    {
+      "category": "actors",
+      "id": "kr26_ahnhyoseop",
+      "name": "安孝燮",
+      "primaryMarket": "korea",
+      "reviewStatus": "editorial_classified",
+      "reviewBasis": "primary_career_and_representative_work",
+      "sourceUrls": [
+        "https://www.cna.com.tw/news/amov/202308190206.aspx",
+        "https://zh.wikipedia.org/wiki/%E5%AE%89%E5%AD%9D%E7%87%AE"
+      ]
     }
   ],
-  "reviewedAt": "2026-11-10",
+  "reviewedAt": "2026-12-29",
   "classificationMethod": "Existing human-curated region name lists, Korean artist batch IDs, editorial assessment of Taiwan-focused roster and individualized cross-market exceptions. Source URLs are documented for researched examples.",
-  "uniquePersonIds": 1158,
+  "uniquePersonIds": 1165,
   "uniqueMarketCounts": {
-    "taiwan": 777,
+    "taiwan": 779,
     "mainland": 44,
     "hongkong": 247,
     "southeast_asia": 7,
-    "korea": 83
+    "korea": 88
   }
 }

@@ -3,7 +3,7 @@ import html, json, re, time, urllib.parse as parse, urllib.request as http
 from pathlib import Path
 from urllib.error import HTTPError
 
-names = """竇智孔 劉書宏 許仁杰 曾昱嘉 簡廷芮 宇珊 祝釩剛 黃玉榮 陳建寧 黃瀞怡 郭婕祈 簡愷樂 林舒語 楊千霈 黃小柔 賴琳恩 杜力 小炳 大炳 白家綺 艾成 汪建民 曾子余 潘若迪 蕭秉治 羅美玲 曾靜玟 倪子鈞 廖威廉 江宏傑 林莎 張家瑋 謝瓊煖 海裕芬 洪百榕 林健寰 江祖平 霍正奇 林佑星 陳孝萱 郭碧婷 楊雅筑 謝佳見 蔡詩芸 紀言愷 蔡瑞雪 王家梁 何篤霖 陳子強 林昀希""".split()
+names = """張甯兒 郭婕祈 翁滋蔓 周渝民 鄭元暢 賀軍翔 言承旭 陳喬恩 許光漢 田馥甄 任家萱 陳嘉樺 蕭亞軒 孫燕姿 梁靜茹 林俊傑 盧廣仲 潘瑋柏 陶喆 張韶涵 張惠妹 徐熙娣 徐熙媛 蔡康永 羅志祥 邱澤 炎亞綸 汪東城 吳尊 邱勝翊 敖犬 吳映潔 曾之喬 劉品言 張鈞甯 柯佳嬿 阮經天 林志玲 王淨 楊謹華 林心如 彭于晏 陳柏霖 林宥嘉 吳青峰 王力宏 阿信 謝金燕 蔡依林 王心凌""".split()
 out = Path("draft")
 out.mkdir(exist_ok=True)
 def get(url):
@@ -43,6 +43,7 @@ for page in pages:
     meta=info["extmetadata"]
     def field(k): return html.unescape(re.sub(r"<[^>]+>", "", meta.get(k,{}).get("value",""))).strip()
     item={k:field(k) for k in ("Artist","Credit","Attribution","LicenseShortName","LicenseUrl","ImageDescription")}
+    item["LicenseUrl"]=item["LicenseUrl"].replace("http://creativecommons.org/","https://creativecommons.org/")
     item.update(name=name, title=title, url=info["url"], source=info["descriptionurl"], approved=False)
     print(name, title, item["LicenseShortName"], item["Artist"][:120],item["ImageDescription"][:150], flush=True)
     (out/(name+".json")).write_text(json.dumps(item,ensure_ascii=False,indent=2))

@@ -88,6 +88,9 @@ for(const q of realQuestions){
  if(rejectedKeys.has(sourceKey(q.attribution.source))&&unchangedPrior)console.warn("UNCHANGED BASELINE PORTRAIT OUTSIDE FORTY-PERSON SCOPE:",q.id);
  assert(!rejectedKeys.has(sourceKey(q.attribution.source))||unchangedPrior,"Previously rejected portrait reused: "+q.id);
 }
+for(const variants of Object.values(require("./photo-variants.json"))){
+ for(const v of variants)assert(!rejectedKeys.has(sourceKey(v.attribution.source)),"Rejected alternate portrait: "+v.photo);
+}
 let hintUnavailable=false,optionalUnavailable=false;
 const missingHints=new Set();
 const actorFixtures={questions:Array.from({length:25},(_,i)=>({id:"qa"+(101+i),name:"演員"+(i+1),aliases:["Actor "+(i+1)],photo:"photos/qa"+(101+i)+".jpg"}))};

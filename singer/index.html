@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#14101e">
 <title>猜明星・五官挑戰</title>
 <meta name="description" content="從一雙眼睛認出你熟悉的明星。台灣偶像劇、MP3 金曲、韓流與放學後的綜藝，三種難度隨你選。">
-<link rel="stylesheet" href="./style.css?v=stages-261229a">
-<script defer src="./quiz-catalog.js?v=stages-261229a"></script>
-<script defer src="./regional-draw.js?v=stages-261229a"></script>
-<script defer src="./game.js?v=stages-261229a"></script>
+<link rel="stylesheet" href="./style.css?v=stages-261229b">
+<script defer src="./quiz-catalog.js?v=stages-261229b"></script>
+<script defer src="./regional-draw.js?v=stages-261229b"></script>
+<script defer src="./game.js?v=stages-261229b"></script>
 </head>
 <body>
 <main>
@@ -17,8 +17,9 @@
  <a class="brand" href="./" aria-label="FACE STAR 首頁"><svg viewBox="0 0 42 28" width="35" height="24" aria-hidden="true"><path d="M2 14Q21-9 40 14Q21 37 2 14Z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M21 4Q22 13 31 14Q22 15 21 24Q20 15 11 14Q20 13 21 4Z" fill="currentColor"/></svg>FACE<span>／</span>STAR</a>
  <span class="edition">五官挑戰</span>
 </header>
-<section class="intro"><h1>這雙眼睛，你認得嗎？</h1><p class="eyebrow">看五官，猜明星</p></section>
+<section class="intro"><h1>這雙眼睛，你認得嗎？</h1><button type="button" id="browseTopics" aria-controls="topicTray" aria-expanded="false" disabled>青春主題</button></section>
 <section class="setup" aria-label="回合設定">
+ <div id="topicTray" role="group" aria-label="快速選擇青春主題" hidden></div>
  <div class="setup-row">
   <label for="quizMode" class="sr-only">挑戰類別</label>
   <select id="quizMode" disabled>

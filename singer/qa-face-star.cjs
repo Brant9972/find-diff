@@ -61,7 +61,9 @@ async function run(){
   assert.equal((await state()).difficulty,"normal");
   await page.click('[data-level="easy"]');
   assert.equal((await state()).difficulty,"normal","Draft should preserve active round");
-  await page.select("#quizMode","drama");await page.click("#excludeLow");await page.click("#startRound");await ready();
+  await page.click("#browseTopics");await fit();await snap("themes");
+  assert.equal(await page.$$eval("#topicTray button",b=>b.length),6);
+  await page.click('#topicTray [value="drama"]');await page.click("#excludeLow");await page.click("#startRound");await ready();
   const started=await state();assert(started.excludeLow&&started.difficulty==="easy");
   await snap("start");await page.click("#hintButton");await page.click("#initialButton");
   assert.match(await text("potential"),/60 分/);await page.click("#choiceButton");await fit();

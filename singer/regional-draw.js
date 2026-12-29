@@ -1,4 +1,4 @@
-/* Region-aware quiz order. No one is removed; only short-round odds change. */
+/* Caps apply in short rounds. The opt-out applies in every round. */
 (function(root,factory){
  "use strict";
  const api=factory();
@@ -16,7 +16,7 @@
   if(Array.isArray(policy?.koreanIdPrefixes)&&policy.koreanIdPrefixes.some(p=>q.id.startsWith(p)))return "korea";
   return "default";
  }
- function low(region){return region==="mainland"||region==="hongkong";}
+ function low(region){return region==="mainland"||region==="hongkong"||region==="limited";}
  function weightedOrder(items,policy,rng=Math.random){
   const weights=policy&&policy.weights||{};
   return items.map(q=>{
@@ -55,7 +55,7 @@
   const [common,regular]=splits[difficulty];
   const slots=shuffle(Array.from({length:wanted},(_,i)=>i<Math.round(common*wanted/10)?0:i<Math.round((common+regular)*wanted/10)?1:2),rng);
   // For small themes recycle the least recent group in random order. A face
-  // in the last 150 may only return when the remaining pool cannot fill a round.
+  // in the last 150 can return if the preferred pool cannot fill a round.
   const older=new Set(recent.slice(0,Math.max(limit,Math.ceil(recent.length/3))));
   const rankedGroups=[[],[],[]];
   for(const q of ranked){

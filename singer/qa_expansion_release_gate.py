@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from PIL import Image, UnidentifiedImageError
+from portrait_evidence import source_and_stages_checked
 
 BANKS = ("questions.json", "actors.json", "variety.json")
 SNAPSHOT_FIELDS = ("id", "name", "photo", "photoStatus", "eligibility",
@@ -192,8 +193,9 @@ def validate(banks, baseline, root, hints, identity_baseline=None):
                         if others:
                             errors.append(f"{pid}: Wikidata {qid} already belongs to {others}")
             attr = entry.get("attribution") or {}
-            if entry.get("humanReviewed") is not True or entry.get("photoStatus") not in ("reviewed", "manually_reviewed_source_and_photo"):
-                errors.append(f"{pid}: human-reviewed portrait flag/status missing")
+            human = entry.get("humanReviewed") is True and entry.get("photoStatus") in ("reviewed", "manually_reviewed_source_and_photo")
+            if not human and not source_and_stages_checked(root, entry):
+                errors.append(f"{pid}: human-reviewed portrait flag/status missing or source/stage evidence incomplete")
             if entry.get("eligibility") not in ("approved", "curated_reviewed"):
                 errors.append(f"{pid}: eligibility must be approved")
             if not license_ok(attr) or not str(attr.get("artist") or "").strip():

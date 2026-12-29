@@ -63,7 +63,7 @@ select{width:100%;text-overflow:ellipsis}
 #answer{flex:1;min-height:48px;background:#251e31;padding:10px 14px}
 #submit{min-height:48px;padding:10px 21px;font-size:16px}
 .work-hint{text-align:center;margin:9px 0}
-.help{grid-template-columns:1.2fr 1fr 1fr;gap:6px}
+.help{grid-template-columns:1fr 1.3fr 1fr;gap:6px}
 .help button,#copyReport,#choices button{font-size:13px;color:var(--lav);background:#2a213a;border:1px solid #4d3d64;padding:8px 4px;overflow-wrap:anywhere}
 #choices button{font-size:16px;padding:10px 5px}
 #hintText,#initialText{color:#f6efff;font-size:15px;margin-top:7px;overflow-wrap:anywhere}
@@ -87,8 +87,21 @@ details a,footer a{display:inline-block;padding:12px 4px}
 #copyReport{padding:9px 12px}
 footer{text-align:center;margin-top:16px;line-height:1.6}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:365px){.intro .eyebrow{display:none}.setup{padding:9px}.stats b{font-size:14px}.setup-row{grid-template-columns:1fr 42%}.switch{font-size:12px}.photo-card{height:min(104vw,38vh)}}
+@media(max-width:365px){.setup{padding:9px}.stats b{font-size:14px}.setup-row{grid-template-columns:1fr 42%}.switch{font-size:12px}.photo-card{height:min(104vw,38vh)}}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
 #reportText{white-space:pre-line}
-.help{grid-template-columns:1fr 1.3fr 1fr}
 #hintNote,#setupInfo{line-height:1.5}
+
+#browseTopics{min-height:40px;padding:7px 10px;background:#39304d;border:1px solid #685285;border-radius:18px;color:#ecdfff;font-size:13px;white-space:nowrap}
+#browseTopics:after{content:"⌄";display:inline-block;margin-left:6px;transform:translateY(-2px)}
+#browseTopics[aria-expanded=true]:after{transform:rotate(180deg) translateY(-3px)}
+#topicTray{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
+#topicTray button{text-align:left;line-height:1.5;padding:10px 8px;background:#171321;border:1px solid #514363;color:var(--text);font-size:13px}
+#topicTray span{display:block;font-size:12px;color:var(--lav);font-weight:400}
+#topicTray [aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+@media(max-width:365px){
+ #topicTray button{font-size:12px;padding:8px 5px}
+ h1{font-size:18px}
+ #browseTopics{padding:5px 8px;font-size:12px}
+ #quizMode,#roundSize{font-size:14px;padding:7px 4px}
+}

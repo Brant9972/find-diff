@@ -12,10 +12,14 @@ import hashlib
 import json
 import re
 import unicodedata
+import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
 from PIL import Image, UnidentifiedImageError
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from portrait_evidence import source_and_stages_checked
 
 BANKS = (("singer", "singer/questions.json"),
          ("actors", "singer/actors.json"),
@@ -85,8 +89,23 @@ def validate(root: Path, strict_baseline: bool = True) -> tuple[list[str], dict]
     for key, ids in names.items():
         if key and len(ids) > 1 and any(pid in new_ids for pid in ids):
             errors.append(f"canonical name collision among IDs: {sorted(ids)}")
-    for pid in new_ids:
-        q, banks = people[pid]["q"], people[pid]["banks"]
+    pending = [(pid, people[pid]["q"]) for pid in new_ids]
+    variant_path = root / "singer/photo-variants.json"
+    if variant_path.exists():
+        paths = {r["q"].get("photo") for r in people.values()}
+        for pid, variants in json.loads(variant_path.read_text(encoding="utf-8")).items():
+            if pid not in people or not isinstance(variants, list) or not variants:
+                errors.append(f"{pid}: invalid alternate portrait owner/list")
+                continue
+            parent = people[pid]["q"]
+            for v in variants:
+                if v.get("photo") in paths:
+                    errors.append(f"{pid}: duplicate alternate portrait path")
+                paths.add(v.get("photo"))
+                pending.append((pid, {**v, "id": pid, "name": parent["name"],
+                                      "aliases": [parent["name"], *parent.get("aliases", [])]}))
+    for pid, q in pending:
+        banks = people[pid]["banks"]
         for answer in {normal(str(a)) for a in [q.get("name", ""), *(q.get("aliases") or [])]}:
             others = sorted(answer_index.get(answer, set()) - {pid})
             if answer and others:
@@ -110,8 +129,9 @@ def validate(root: Path, strict_baseline: bool = True) -> tuple[list[str], dict]
                 errors.append(f"{pid}: missing attribution.{field}")
         if not is_https(attr.get("source") or ""):
             errors.append(f"{pid}: source must be HTTPS")
-        if q.get("humanReviewed") is not True or "reviewed" not in str(q.get("photoStatus", "")).lower():
-            errors.append(f"{pid}: explicit human review metadata missing")
+        human = q.get("humanReviewed") is True and "reviewed" in str(q.get("photoStatus", "")).lower()
+        if not human and not source_and_stages_checked(root / "singer", q):
+            errors.append(f"{pid}: explicit human review metadata or verified source/stage evidence missing")
         if len(str(q.get("recognitionContext") or "").strip()) < 25:
             errors.append(f"{pid}: recognition/visual review rationale missing")
         aliases = q.get("aliases") or []

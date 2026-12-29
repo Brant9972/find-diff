@@ -1,7 +1,6 @@
 (() => {
 "use strict";
 const KEY="singer-face-quiz-v1", HISTORY="singer-face-quiz-seen-v1", PROFILE="singer-face-quiz-profile-v1";
-const $=id=>document.getElementById(id);
 const el=Object.fromEntries(Array.from(document.querySelectorAll("[id]"),n=>[n.id,n]));
 const levels={easy:"簡單",normal:"普通",hard:"困難"};
 const levelButtons=document.querySelectorAll("[data-level]");
@@ -105,8 +104,9 @@ function updateRoundOption(){
   b.disabled=all;b.setAttribute("aria-pressed",String(!all&&draftLevel===b.dataset.level));
  }
  const info=all?"全題庫不限難度":el.excludeLow.checked?"不含港陸":mode==="korea"?"只出韓流題":"港陸最多 "+cap+" 題";
- const intro=topics.get(mode)?.description||"歌手、演員、綜藝都能選主題";
- el.setupInfo.textContent=(topics.has(mode)?intro+" · ":"選單另有 6 個青春主題 · ")+count+" 位 · "+info;
+ const intro=topics.get(mode)?.description||({easy:"先從熟面孔開始",normal:"熟面孔搭配少量挑戰",hard:"考考你的追星記憶"})[draftLevel];
+ el.setupInfo.textContent=(all?"":intro+" · ")+count+" 位 · "+info;
+ for(const b of el.topicTray.children)b.setAttribute("aria-pressed",String(b.value===mode));
  el.startRound.disabled=!count;
 }
 function showMode(){
@@ -157,7 +157,7 @@ function renderHint(){
  el.hintText.textContent=state.hintUsed?(hint?hint.kind+"《"+hint.title+"》":"作品暫時無法載入，已保留使用紀錄。"):"";
  el.initialText.hidden=!state.initialUsed;
  el.initialText.textContent=state.initialUsed?"名字開頭是「"+initial(q)+"」":"";
- el.hintNote.textContent=ended?"":state.choices?"只能選一次，答對最多 20 分。":"看作品或首字各扣 20 分，最低 10 分。四選一最多 20 分。";
+ el.hintNote.textContent=ended?"":state.choices?"只能選一次，目前答對可得 "+points()+" 分。":"看作品或首字各扣 20 分，最低 10 分。四選一最多 20 分。";
 }
 el.hintButton.addEventListener("click",()=>{
  if(loading||!question()||state.finished||state.hintUsed||!workHint())return;
@@ -328,11 +328,17 @@ el.next.addEventListener("click",()=>{
  save();loadQuestion();
  if(question())el.playhead.scrollIntoView({block:"start"});
 });
+function showTopics(visible){
+ el.topicTray.hidden=!visible;
+ el.browseTopics.setAttribute("aria-expanded",String(visible));
+}
+el.browseTopics.addEventListener("click",()=>showTopics(el.topicTray.hidden));
 function startRound(){
  if(empty){location.reload();return;}
  if(!bank.length||el.startRound.disabled)return;
  if(state&&question()&&(state.pos||state.stage||state.tried.length||state.finished||state.hintUsed||state.initialUsed||state.choices)
   &&!confirm("確定重新開始？本輪進度與積分將會重設。"))return;
+ showTopics(false);
  state=fresh(el.roundSize.value==="all"?0:Number(el.roundSize.value),el.quizMode.value,draftLevel,el.excludeLow.checked);
  save();showMode();loadQuestion();
  el.playhead.scrollIntoView({block:"start"});
@@ -348,6 +354,7 @@ async function fetchJSON(file){
 }
 async function init(){
  try{
+  if(!draw||!window.FaceStarCatalog)throw Error("Quiz scripts unavailable");
   const [singer,actor,variety,works,regional,photos]=await Promise.all(
    ["questions","actors","variety","hints","regional-draw-policy","photo-variants"].map(fetchJSON));
   const validPhoto=path=>/^(?:photos\/[a-zA-Z0-9_-]+\.jpg|https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[a-zA-Z0-9_./-]+\.png)$/.test(path);
@@ -359,7 +366,7 @@ async function init(){
    for(const q of banks[role])everyone.set(q.id,q);
   }
   hints=works?.entries||{};
-  const fallback=Object.fromEntries(catalog.limitedIds.map(id=>[id,"hongkong"]));
+  const fallback=Object.fromEntries(catalog.limitedIds.map(id=>[id,"limited"]));
   const rules=regional?.schemaVersion===1?regional:{};
   policy={...rules,primaryMarketsById:{...fallback,...rules.primaryMarketsById}};
   for(const [id,list] of Object.entries(photos||{})){
@@ -369,8 +376,24 @@ async function init(){
    const option=document.createElement("option");
    option.value=t.mode;option.textContent=t.label;option.disabled=!pool(t.mode).length;
    el.topics.append(option);
+   const shortcut=document.createElement("button"), count=document.createElement("span");
+   shortcut.type="button";shortcut.value=t.mode;shortcut.disabled=option.disabled;
+   shortcut.textContent=t.label;count.textContent=pool(t.mode).length+" 位";
+   shortcut.append(count);
+   shortcut.addEventListener("click",()=>{
+    el.quizMode.value=t.mode;updateRoundOption();showTopics(false);
+    el.quizMode.focus({preventScroll:true});
+   });
+   el.topicTray.append(shortcut);
   }
-  const old=read(KEY);readHistory(old);state=restore(old);save();
+  el.browseTopics.disabled=!topics.size;
+  const old=read(KEY);
+  // Avoid overwriting a saved question if the optional variety bank is offline.
+  if(!banks.variety.length&&old?.version===1&&Array.isArray(old.deck)&&old.pos<old.deck.length&&
+    (old.mode==="variety"||old.deck.some(id=>catalog.tierById?.[id]!==undefined&&!everyone.has(id)))){
+   throw Error("Saved round needs the variety bank");
+  }
+  readHistory(old);state=restore(old);save();
   el.quizMode.value=state.mode;el.quizMode.disabled=false;
   el.roundSize.value=state.roundSize===0?"all":String(state.roundSize);
   el.roundSize.disabled=false;draftLevel=state.difficulty;el.excludeLow.checked=state.excludeLow;

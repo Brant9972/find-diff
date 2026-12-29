@@ -3,18 +3,7 @@ import html, json, re, time, urllib.parse as parse, urllib.request as http
 from pathlib import Path
 from urllib.error import HTTPError
 
-candidates = {
-    "施柏宇": "Shih Bo-Yu 20200726.jpg",
-    "王大陸": "TaLu.jpg",
-    "莎莎": "品木宣言莎莎一日店長.jpg",
-    "朴敏英": "Park Min-young May 2018.png",
-    "安孝燮": "2021 (홍천기) Lovers Of The Red Sky (안효섭) Ahn Hyo-seop (1).jpg",
-    "南柱赫": "Nam Joo-hyuk at Asian Star Awards 2018.jpg",
-    "孔曉振": "Gong Hyo Jin (Sep 2016).png",
-    "李東海": "171115 슈퍼주니어 동해.jpg",
-    "金希澈": "김희철.jpg",
-    "林依晨": "ELLE 2月封面人物林依晨.jpg",
-}
+names = """柳翰雅 藍又時 蕭景鴻 張書偉 葉乃文 郭品超 劉容嘉 楊銘威 賴薇如 蔡頤榛 張芯瑜 賴銘偉 張甯兒 黃喬歆 許維恩 吳姍儒 陳乃榮 陳德修 卓君澤 張棋惠 翁滋蔓 房思瑜 黃騰浩 高宇蓁 蔡黃汝 王瞳 林彥君 崔始源 鄭容和 李準基 李昇基 張根碩 宋承憲 李孝利 張娜拉 李聖經 金泰希 趙寅成 金裕貞 金多美 李俊昊 金所泫 鄭秀妍 曹圭賢 李赫宰 周杰倫 蔡依林 王心凌 楊丞琳""".split()
 out = Path("draft")
 out.mkdir(exist_ok=True)
 def get(url):
@@ -32,7 +21,16 @@ def get(url):
             print("Transient HTTP", e.code, "waiting", delay, flush=True)
             time.sleep(delay)
 
-params={"action":"query","prop":"imageinfo","iiprop":"url|mime|size|extmetadata","format":"json","formatversion":2,
+candidates={}
+p={"action":"query","format":"json","formatversion":2,"prop":"pageimages|pageprops","piprop":"name","pilicense":"free","pilimit":50,"redirects":1,"titles":"|".join(names)}
+result=json.loads(get("https://zh.wikipedia.org/w/api.php?"+parse.urlencode(p)))["query"]
+for page in result["pages"]:
+    name=page["title"]
+    if "pageimage" not in page or "disambiguation" in page.get("pageprops",{}): continue
+    candidates[name]=page["pageimage"].replace("_"," ")
+(out/"index.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+if not candidates: raise SystemExit("No exact articles")
+params={"action":"query","prop":"imageinfo","iiprop":"url|mime|size|extmetadata","format":"json","formatversion":2,"iilimit":1,
         "titles":"|".join("File:"+f for f in candidates.values())}
 pages=json.loads(get("https://commons.wikimedia.org/w/api.php?"+parse.urlencode(params)))["query"]["pages"]
 for page in pages:
@@ -52,8 +50,14 @@ for page in pages:
     if not item["LicenseUrl"].startswith("https://creativecommons.org/licenses/"): continue
     if not info["url"].startswith("https://upload.wikimedia.org/wikipedia/commons/"): continue
     if info["mime"] not in ("image/jpeg","image/png"): continue
-    time.sleep(1)
-    data=get(info["url"])
+    if info.get("size",0)>12000000 or min(info["width"],info["height"])<200: continue
+    time.sleep(2)
+    try:
+        data=get(info["url"])
+    except HTTPError as exc:
+        if exc.code == 429: raise
+        print("skipped", exc)
+        continue
     (out/(name+Path(title).suffix.lower())).write_bytes(data)
     print("downloaded for review",name,len(data),flush=True)
 if not any(p.suffix in (".png",".jpg",".jpeg") for p in out.iterdir()): raise SystemExit("No source downloaded")

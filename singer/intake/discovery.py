@@ -63,4 +63,6 @@ def with_suggestions(queue, seen, state, now, fetch, normalize, retry_time):
     # Only the stable editorial queue participates in the empty-run reset.
     fresh = [(name,"taiwan") for name in names]
     priority = [item for item in queue if item[0] not in rows]
-    return priority[:4] + fresh[:4] + priority[4:] + fresh[4:] + [item for item in queue if item[0] in rows]
+    retries = [(name,"taiwan") for name in state.get("suggestions",{})
+               if normalize(name) not in seen and name in rows and rows[name].get("due",0)<=now]
+    return priority[:4] + fresh[:4] + priority[4:] + fresh[4:] + [item for item in queue if item[0] in rows] + retries

@@ -199,6 +199,7 @@ def main():
             if name and key(name) not in names:
                 queue.append((name,market))
                 names.add(key(name))
+    names.update(key(n) for n in leads.get("skipDiscovery",[]))
     def worker(name, market):
         time.sleep(1)
         return draft(name, market, folder, forbidden, leads.get("commonsFiles",{}).get(name))
@@ -211,7 +212,9 @@ def main():
                  taiwanChecked=sum(r["market"]=="taiwan" for _,r in changed),
                  koreaChecked=sum(r["market"]=="korea" for _,r in changed), sources=sum("folder" in r for _,r in changed),
                  previews=sum(r["status"]=="preview" for _,r in changed), published=0,
-                 untried=sum(name not in state.get("rows",{}) for name,_ in queue), emptyRuns=state["emptyRuns"])
+                 untried=sum(name not in state.get("rows",{}) for name,_ in queue),
+                 untriedTaiwanCast=sum(key(n) not in names and n not in state.get("rows",{})
+                                       for n in state.get("suggestions",{})), emptyRuns=state["emptyRuns"])
     if status=="cooldown":
         stats["resumeAfterUTC"] = datetime.datetime.fromtimestamp(state["resumeAfter"],datetime.timezone.utc).isoformat()
     print(dump(stats))

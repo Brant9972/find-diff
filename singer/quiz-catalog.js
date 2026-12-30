@@ -122,7 +122,9 @@
     "tw26_fabio",
     "tw26_ryan_kuo",
     "tw26_amigo",
-    "tw26_porima"
+    "tw26_porima",
+    "tw26_yosing",
+    "tw26_joanne"
    ]
   },
   {
@@ -1909,7 +1911,9 @@
   "tw26_fabio": 1,
   "tw26_ryan_kuo": 2,
   "tw26_amigo": 1,
-  "tw26_porima": 2
+  "tw26_porima": 2,
+  "tw26_yosing": 1,
+  "tw26_joanne": 1
  },
  "limitedIds": [
   "s036",

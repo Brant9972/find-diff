@@ -51,3 +51,58 @@ class IntakeTests(unittest.TestCase):
             again = stage(root, plan, path, "a"*40)
             self.assertEqual(again["files"], [])
             self.assertEqual(again["result"], "no_change")
+
+    def test_rate_limit_saves_progress_and_never_hammers_host(self):
+        from collect import process
+        from urllib.error import HTTPError
+        visited, saved = [], []
+        def lookup(name, _):
+            visited.append(name)
+            if name == "busy":
+                raise HTTPError("https://example.org",429,"busy",{"Retry-After":"1800"},None)
+            return "file", "preview"
+        def checkpoint(data):
+            saved.append(copy.deepcopy(data))
+        leads = [(n,"taiwan") for n in ("good","busy","later")]
+        self.assertEqual(process(leads,{},lookup,checkpoint,1000)[0], "cooldown")
+        self.assertEqual(visited, ["good","busy"])
+        restored = saved[-1]
+        self.assertEqual(restored["rows"]["good"]["status"],"preview")
+        self.assertEqual(restored["resumeAfter"],2800)
+        self.assertEqual(process(leads,restored,lookup,checkpoint,2799),("cooldown",[]))
+        process(leads,restored,lookup,checkpoint,2801,limit=1)
+        self.assertEqual(visited,["good","busy","later"])
+
+    def test_timeout_moves_to_next_and_caps_retries(self):
+        from collect import process
+        state = {}
+        def worker(name,market):
+            if name == "bad":
+                raise TimeoutError()
+            return "file","preview"
+        queue = [("bad","taiwan"),("ok","korea")]
+        for now in (1000,5000,9000,13000):
+            process(queue,state,worker,lambda _:None,now)
+        self.assertEqual(state["rows"]["ok"]["tries"],1)
+        self.assertEqual(state["rows"]["bad"]["tries"],3)
+        self.assertEqual(state["rows"]["bad"]["status"],"hold:TimeoutError")
+
+    def test_two_empty_batches_pause_only_network_until_queue_change_or_manual_resume(self):
+        from collect import collect_batch
+        state = {}
+        visited = []
+        def failing(name,market):
+            visited.append(name)
+            raise TimeoutError()
+        def lookup(name,market):
+            return "file","preview"
+        queue = [("stuck","taiwan")]
+        for now in (1000,5000,9000):
+            result = collect_batch(queue,state,failing,lambda _:None,now)
+        self.assertEqual((result,visited), (("paused",[]),["stuck","stuck"]))
+        manual = copy.deepcopy(state)
+        collect_batch(queue,manual,lookup,lambda _:None,9000,manual=True)
+        self.assertEqual(manual["emptyRuns"],0)
+        collect_batch(queue+[("new","korea")],state,lookup,lambda _:None,9000)
+        self.assertEqual(state["rows"]["new"]["status"],"preview")
+        self.assertEqual(state["emptyRuns"],0)

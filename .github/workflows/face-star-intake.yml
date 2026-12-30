@@ -1,5 +1,8 @@
 name: Face Star source collection
 on:
+  schedule:
+    # 03:17 Asia/Taipei, daily. This task has no write access.
+    - cron: '17 19 * * *'
   workflow_dispatch:
     inputs:
       resume:

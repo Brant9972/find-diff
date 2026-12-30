@@ -108,7 +108,9 @@
     "tw26_patrick",
     "tw26_serena",
     "tw26_weng",
-    "kr26_siwon"
+    "kr26_siwon",
+    "tw26_yen_yulin",
+    "tw26_lene_lai"
    ]
   },
   {
@@ -1879,7 +1881,9 @@
   "kr26_hyori": 1,
   "kr26_krystal": 1,
   "kr26_jaejoong": 1,
-  "kr26_hyuna": 0
+  "kr26_hyuna": 0,
+  "tw26_yen_yulin": 2,
+  "tw26_lene_lai": 1
  },
  "limitedIds": [
   "s036",

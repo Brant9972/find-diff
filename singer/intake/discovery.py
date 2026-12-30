@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from urllib.error import HTTPError
 from http.client import HTTPException
 
-CATEGORIES = ("臺灣電視女演員", "臺灣電視男演員")
+CATEGORIES = ("台灣電視女演員", "臺灣電視男演員")
 
 
 def discover(fetch, seen, state, normalize, sleep=time.sleep):
@@ -44,7 +44,7 @@ def discover(fetch, seen, state, normalize, sleep=time.sleep):
 
 
 def with_suggestions(queue, seen, state, now, fetch, normalize, retry_time):
-    """Prefer editorial leads. Only fill remaining slots from untried names."""
+    """Reserve some slots for fresh portraits even when curated names have no photos."""
     rows = state.get("rows",{})
     def waiting():
         return [name for name in state.get("suggestions",{}) if normalize(name) not in seen and name not in rows]
@@ -59,4 +59,8 @@ def with_suggestions(queue, seen, state, now, fetch, normalize, retry_time):
             print("::warning::Taiwan cast index unavailable",type(exc).__name__)
     names = waiting()
     print("Untried Taiwan cast leads with a linked photo:",len(names))
-    return queue + [(name,"taiwan") for name in names]
+    # Alternate sources to avoid starving the growing list when many editorial leads lack a photo.
+    # Only the stable editorial queue participates in the empty-run reset.
+    fresh = [(name,"taiwan") for name in names]
+    priority = [item for item in queue if item[0] not in rows]
+    return priority[:4] + fresh[:4] + priority[4:] + fresh[4:] + [item for item in queue if item[0] in rows]

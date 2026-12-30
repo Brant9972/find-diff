@@ -7,18 +7,26 @@ on:
       - 'singer/variety.json'
       - 'singer/hints.json'
       - 'singer/photos/**'
+      - 'singer/photo-variants.json'
+      - 'singer/portrait_evidence.py'
+      - 'singer/batches/*-review.json'
+      - 'singer/intake/*.py'
       - 'singer/expansion-1500/rights_release_gate.py'
       - 'singer/expansion-1500/test_rights_release_gate.py'
       - 'singer/expansion-1500/rights-release-baseline-20261031.json'
       - '.github/workflows/rights-release-gate.yml'
   push:
-    branches: [main]
+    branches: [main, 'codex/face-star-*']
     paths:
       - 'singer/questions.json'
       - 'singer/actors.json'
       - 'singer/variety.json'
       - 'singer/hints.json'
       - 'singer/photos/**'
+      - 'singer/photo-variants.json'
+      - 'singer/portrait_evidence.py'
+      - 'singer/batches/*-review.json'
+      - 'singer/intake/*.py'
       - 'singer/expansion-1500/rights_release_gate.py'
       - 'singer/expansion-1500/test_rights_release_gate.py'
       - 'singer/expansion-1500/rights-release-baseline-20261031.json'
@@ -39,5 +47,19 @@ jobs:
         run: python -m pip install Pillow==11.3.0
       - name: Unit regressions
         run: python -m unittest singer/expansion-1500/test_rights_release_gate.py -v
-      - name: Check live bank against immutable pre-existing IDs
+      - name: Full inventory including historical issues
+        if: github.event_name == 'workflow_dispatch'
         run: python singer/expansion-1500/rights_release_gate.py
+      - name: Check out the exact pre-pipeline evidence for comparison
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          ref: 007ecdde2e4f48e12cf0979ff3f204a9e5861993
+          path: .pre-intake
+          persist-credentials: false
+          sparse-checkout: singer
+      - name: Verify isolation, duplicate handling, and unchanged evidence
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          python -m unittest discover -s singer/intake -p 'test_*.py' -v
+          python singer/intake/check_release.py .pre-intake

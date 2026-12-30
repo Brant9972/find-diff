@@ -565,7 +565,10 @@
     "kr4_20261109_04",
     "kr4_20261109_05",
     "kr4_20261109_07",
-    "kr26_hyori"
+    "kr26_hyori",
+    "kr26_krystal",
+    "kr26_jaejoong",
+    "kr26_hyuna"
    ]
   },
   {
@@ -1873,7 +1876,10 @@
   "tw26_chiang": 0,
   "tw26_mini": 2,
   "tw26_meimei": 2,
-  "kr26_hyori": 1
+  "kr26_hyori": 1,
+  "kr26_krystal": 1,
+  "kr26_jaejoong": 1,
+  "kr26_hyuna": 0
  },
  "limitedIds": [
   "s036",

@@ -165,7 +165,9 @@ def main():
     leads = read(ROOT/"intake/leads.json")
     names = set()
     forbidden = {source_key(q["source"]) for q in read(ROOT/"photo-review.json")["rejected"]}
-    for bank,_,_ in ROLES.values():
+    for bank,roster,field in ROLES.values():
+        for q in read(ROOT/(roster+".json"))[field]:
+            names.update(key(a) for a in [q["name"],*q.get("aliases",[])])
         data = read(ROOT/(bank+".json"))
         for q in data["questions"]+data.get("quarantined",[]):
             names.update(key(a) for a in [q["name"],*q.get("aliases",[])])

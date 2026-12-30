@@ -29,7 +29,7 @@ def suggest(im, dest):
     masks = {}
     start = max(.04,(y-top+.22*h)/height)
     with Image.open(path) as final:
-        for i,(name,ratio) in enumerate(zip(["eyes","nose","mouth","chin","full"],[.48,.66,.84,1.06,1])):
+        for i,(name,ratio) in enumerate(zip(["eyes","nose","mouth","chin","full"],[.48,.71,.94,1.18,1])):
             rect = [.045,round(start,5),.955,round(min(.99,(y-top+ratio*h)/height),5)] if i!=4 else [0,0,1,1]
             masks[name] = rect
             l,t,r,b = (round(x*k) for x,k in zip(rect,[150,180,150,180]))

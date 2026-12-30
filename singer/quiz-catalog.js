@@ -124,7 +124,8 @@
     "tw26_amigo",
     "tw26_porima",
     "tw26_yosing",
-    "tw26_joanne"
+    "tw26_joanne",
+    "tw26_huang_diyang"
    ]
   },
   {
@@ -1913,7 +1914,8 @@
   "tw26_amigo": 1,
   "tw26_porima": 2,
   "tw26_yosing": 1,
-  "tw26_joanne": 1
+  "tw26_joanne": 1,
+  "tw26_huang_diyang": 1
  },
  "limitedIds": [
   "s036",

@@ -117,7 +117,12 @@
     "tw26_chunya",
     "tw26_yen_tsao",
     "tw26_jin",
-    "tw26_ashlly"
+    "tw26_ashlly",
+    "tw26_shatina",
+    "tw26_fabio",
+    "tw26_ryan_kuo",
+    "tw26_amigo",
+    "tw26_porima"
    ]
   },
   {
@@ -577,7 +582,8 @@
     "kr26_hyori",
     "kr26_krystal",
     "kr26_jaejoong",
-    "kr26_hyuna"
+    "kr26_hyuna",
+    "kr26_han_gain"
    ]
   },
   {
@@ -1897,7 +1903,13 @@
   "tw26_chunya": 1,
   "tw26_yen_tsao": 2,
   "tw26_jin": 2,
-  "tw26_ashlly": 2
+  "tw26_ashlly": 2,
+  "kr26_han_gain": 1,
+  "tw26_shatina": 2,
+  "tw26_fabio": 1,
+  "tw26_ryan_kuo": 2,
+  "tw26_amigo": 1,
+  "tw26_porima": 2
  },
  "limitedIds": [
   "s036",

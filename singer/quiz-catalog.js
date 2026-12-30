@@ -110,7 +110,14 @@
     "tw26_weng",
     "kr26_siwon",
     "tw26_yen_yulin",
-    "tw26_lene_lai"
+    "tw26_lene_lai",
+    "tw26_larisa",
+    "tw26_mini_tsai",
+    "tw26_jessie",
+    "tw26_chunya",
+    "tw26_yen_tsao",
+    "tw26_jin",
+    "tw26_ashlly"
    ]
   },
   {
@@ -1883,7 +1890,14 @@
   "kr26_jaejoong": 1,
   "kr26_hyuna": 0,
   "tw26_yen_yulin": 2,
-  "tw26_lene_lai": 1
+  "tw26_lene_lai": 1,
+  "tw26_larisa": 0,
+  "tw26_mini_tsai": 1,
+  "tw26_jessie": 1,
+  "tw26_chunya": 1,
+  "tw26_yen_tsao": 2,
+  "tw26_jin": 2,
+  "tw26_ashlly": 2
  },
  "limitedIds": [
   "s036",

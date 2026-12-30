@@ -158,6 +158,9 @@ def stage(root, plan, assets, base):
             pic = dict(photo=photo, reveal=m["reveal"], gameSha256=m["gameSha256"], attribution=attr,
                        photoStatus="source_and_stages_checked", humanReviewed=False, reviewBatch=batch,
                        recognitionContext=m["reviewNote"], transform="Cropped and resized to 600 × 720 JPEG. Five reveal masks.")
+            if m.get("shadowLift"):
+                require(m["shadowLift"] == 0.64, "unsupported_shadow_adjustment")
+                pic["transform"] += " Shadows brightened using a luminance curve (power 0.64)."
             # Every new identity must follow the mix even if only Korean sources succeeded.
             if not variant:
                 allow_person(run, pid, role, market, row["topics"], h["kind"])

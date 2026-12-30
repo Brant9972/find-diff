@@ -151,3 +151,58 @@ class IntakeTests(unittest.TestCase):
         visited.clear()
         process(queue[:9],{},worker,lambda _:None,1000)
         self.assertEqual(visited,[])
+
+    def test_discovery_filters_existing_people_and_uses_a_saved_cursor(self):
+        import json
+        from discovery import discover, CATEGORIES
+        from urllib.parse import parse_qs, urlparse
+        state = {"rows":{"查過":{"status":"no_free_lead"}}}
+        requests = []
+        def get(url):
+            fields = parse_qs(urlparse(url).query)
+            requests.append(fields)
+            def row(name):
+                return {"title":name,"pageimage":"file.jpg","pageprops":{"wikibase_item":"Q21"}}
+            result = {"query":{"pages":[row("新人"),row("舊題"),row("查過"),row("藤岡靛"),
+                      dict(row("無照"),pageimage=""),dict(row("同名"),pageprops={"disambiguation":"","wikibase_item":"Q1"})]}}
+            if len(requests)==1:
+                result["continue"]={"gcmcontinue":"resume"}
+            return json.dumps(result)
+        self.assertEqual(discover(get,{"舊題","藤岡靛"},state,str,lambda _:None),{"新人":"file.jpg"})
+        self.assertEqual(requests[1]["gcmcontinue"],["resume"])
+        self.assertEqual(len(requests),3)
+        self.assertEqual(set(state["categoryCursor"]),set(CATEGORIES))
+        discover(get,set(),state,str,lambda _:None)
+        self.assertEqual(len(requests),3)
+
+    def test_directory_rate_limit_and_pause_apply_to_all_network_calls(self):
+        from discovery import with_suggestions
+        from collect import collect_batch, retry_time
+        from unittest.mock import patch
+        from urllib.error import HTTPError
+        state = {}
+        def refill(queue):
+            return with_suggestions(queue,set(),state,1000,None,str,retry_time)
+        with patch("builtins.print"), patch("discovery.discover",side_effect=HTTPError("https://example.org",429,"busy",{"Retry-After":"1200"},None)) as fetch, patch("discovery.time.time",return_value=1000):
+            queue = [("演員","taiwan")]
+            for now in (1000,1200):
+                self.assertEqual(collect_batch(queue,state,None,lambda _:None,now,expand=refill),("cooldown",[]))
+            self.assertEqual(state["resumeAfter"],2200)
+            state["emptyRuns"] = 2
+            self.assertEqual(collect_batch(queue,state,None,lambda _:None,2300,expand=refill),("paused",[]))
+            self.assertEqual(fetch.call_count,1)
+
+    def test_filtered_cast_suggestions_do_not_bypass_manual_or_market_limits(self):
+        from discovery import with_suggestions
+        from focus import select_due
+        from unittest.mock import patch
+        queue = [(str(i),"taiwan") for i in range(8)]+[("韓星","korea")]
+        state = {"suggestions":{k:"file.jpg" for k in ["甲","乙","丙","丁","戊","己","庚"]},
+                 "rows":{"己":{"due":5000}, "庚":{"due":999}}}
+        with patch("builtins.print"), patch("discovery.discover"):
+            result = with_suggestions(queue,{"甲"},state,1000,None,str,None)
+        self.assertNotIn(("甲","taiwan"),result)
+        self.assertNotIn(("己","taiwan"),result)
+        self.assertIn(("庚","taiwan"),result)
+        self.assertEqual([p for p,m in select_due(result,False,8)],["0","1","2","3","乙","丙","丁","戊"])
+        self.assertEqual(sum(m=="korea" for p,m in select_due(result,True,8)),1)

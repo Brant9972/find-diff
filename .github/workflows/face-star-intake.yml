@@ -12,6 +12,7 @@ on:
     paths:
       - '.github/workflows/face-star-intake.yml'
       - 'singer/intake/collect.py'
+      - 'singer/intake/focus.py'
       - 'singer/intake/preview.py'
       - 'singer/intake/leads.json'
 permissions:

@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from PIL import Image
+from focus import TW_KINDS, allow_person, drama_run
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "expansion-1500"))
@@ -112,6 +113,12 @@ def stage(root, plan, assets, base):
     rejected = {source_key(q["source"]) for q in read(root / "photo-review.json")["rejected"]}
     markets = data["regional-draw-policy"]["primaryMarketsById"]
     audit = data["primary-market-audit"]
+    run = drama_run(read(root/"intake/latest.json"))
+    actors = {q["id"] for q in data["actors"]["questions"]}
+    for pid in run:
+        require(pid in actors and markets.get(pid) == "taiwan" and pid in topics["drama"]
+                and data["hints"]["entries"].get(pid,{}).get("actor",{}).get("kind") in TW_KINDS,
+                "invalid_taiwan_drama_history")
     start = len(people)
     report = {"batch": batch, "before": start, "accepted": [], "skipped": [], "files": []}
     evidence = {"schemaVersion": 1, "batch": batch, "reviewedAt": stamp, "reviewer": "assistant", "entries": []}
@@ -151,6 +158,9 @@ def stage(root, plan, assets, base):
             pic = dict(photo=photo, reveal=m["reveal"], gameSha256=m["gameSha256"], attribution=attr,
                        photoStatus="source_and_stages_checked", humanReviewed=False, reviewBatch=batch,
                        recognitionContext=m["reviewNote"], transform="Cropped and resized to 600 × 720 JPEG. Five reveal masks.")
+            # Every new identity must follow the mix even if only Korean sources succeeded.
+            if not variant:
+                allow_person(run, pid, role, market, row["topics"], h["kind"])
         except (KeyError, ValueError, TypeError, AttributeError, OSError, Image.DecompressionBombError) as exc:
             report["skipped"].append({"id": pid, "reason": str(exc)[:128]})
             continue
@@ -208,7 +218,7 @@ def stage(root, plan, assets, base):
     for rel, raw in images.items():
         write(rel, raw)
     write(evidence_path, dump(evidence).encode())
-    write("intake/latest.json", dump({"batch": batch, "before": start, "after": len(people)}).encode())
+    write("intake/latest.json", dump({"batch": batch, "before": start, "after": len(people), "taiwanDramaRun": list(run)}).encode())
     if start != len(people):
         code = prefix + "const catalog=" + dump(catalog, 1).rstrip() + ";\n if(typeof module" + suffix
         write("quiz-catalog.js", code.encode())

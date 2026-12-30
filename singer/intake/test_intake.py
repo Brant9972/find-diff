@@ -24,6 +24,8 @@ class IntakeTests(unittest.TestCase):
             root.mkdir()
             for file in [*ROOT.glob("*.json"), ROOT/"quiz-catalog.js", ROOT/"index.html"]:
                 shutil.copy(file, root/file.name)
+            (root/"intake").mkdir()
+            (root/"intake/latest.json").write_text("{}")
             (root/"expansion-1500").mkdir()
             shutil.copy(ROOT/"expansion-1500/rights-audit-20261031.json", root/"expansion-1500")
             # Synthetic data stays inside the test directory. No network or real uploads.
@@ -37,20 +39,24 @@ class IntakeTests(unittest.TestCase):
             entry = dict(image=image, decision="checked", aliases=[], market="taiwan", tier=1, role="actor",
                          profile="https://example.org/profile", audienceSource="https://example.org/audience",
                          topics=["drama"], reason="This is an offline test fixture only.",
-                         work=dict(title="Test", kind="film", source="https://example.org/work"))
+                         work=dict(title="Test", kind="台劇", source="https://example.org/work"))
             broken = copy.deepcopy(entry)
             broken["image"]["photo"] = "photos/missing.jpg"
             other = copy.deepcopy(entry)
             other["image"]["license"] = "unconfirmed"
+            korea = copy.deepcopy(entry)
+            korea.update(market="korea", topics=["korea"])
+            korea["work"]["kind"] = "韓劇"
             plan = dict(batch="test-batch", reviewedAt="2026-12-30", reviewer="assistant",
-                        candidates=[broken,other,entry,entry])
+                        candidates=[broken,other,korea,entry,entry])
             first = stage(root, plan, path, "a"*40)
             self.assertEqual(first["after"], first["before"]+1)
-            self.assertEqual([s["reason"] for s in first["skipped"]], ["missing_image","licence","already_present"])
+            self.assertEqual([s["reason"] for s in first["skipped"]], ["missing_image","licence","needs_seven_taiwan_drama_actors","already_present"])
             self.assertIn("test_new", read(root/"hints.json")["entries"])
             again = stage(root, plan, path, "a"*40)
             self.assertEqual(again["files"], [])
             self.assertEqual(again["result"], "no_change")
+            self.assertEqual(read(root/"intake/latest.json")["taiwanDramaRun"], ["test_new"])
 
     def test_rate_limit_saves_progress_and_never_hammers_host(self):
         from collect import process
@@ -106,3 +112,42 @@ class IntakeTests(unittest.TestCase):
         collect_batch(queue+[("new","taiwan")],state,lookup,lambda _:None,9000)
         self.assertEqual(state["rows"]["new"]["status"],"preview")
         self.assertEqual(state["emptyRuns"],0)
+
+    def test_cross_batch_drama_priority_no_extra_quota_or_non_drama_korea(self):
+        from focus import allow_person, drama_run
+        run = drama_run({})
+        for i in range(6):
+            allow_person(run,str(i),"actor","taiwan",["drama"],"台劇")
+        run = drama_run({"taiwanDramaRun":list(run)})
+        with self.assertRaisesRegex(ValueError,"needs_seven"):
+            allow_person(run,"kr","actor","korea",["korea"],"韓劇")
+        with self.assertRaisesRegex(ValueError,"needs_seven"):
+            allow_person(run,"tw","singer","taiwan",[],"歌曲")
+        for i in range(6,16):
+            allow_person(run,str(i),"actor","taiwan",["drama"],"台劇")
+        self.assertEqual(len(run),7)
+        for role,topics,kind in [("singer",["korea"],"歌曲"),("actor",["korea"],"電影"),("actor",["drama"],"韓劇")]:
+            with self.assertRaisesRegex(ValueError,"korean_drama_only"):
+                allow_person(run,"bad",role,"korea",topics,kind)
+        allow_person(run,"kr","actor","korea",["korea"],"韓劇")
+        with self.assertRaisesRegex(ValueError,"needs_seven"):
+            allow_person(run,"kr2","actor","korea",["korea"],"韓劇")
+        self.assertFalse(run)
+
+    def test_no_korea_backfill_for_missing_taiwan_photos(self):
+        from collect import process
+        visited = []
+        def worker(name, market):
+            visited.append(market)
+            if market == "taiwan":
+                raise ValueError("no_free_lead")
+            return "picture","preview"
+        queue = [("kr"+str(i),"korea") for i in range(9)]+[("tw"+str(i),"taiwan") for i in range(9)]
+        process(queue,{},worker,lambda _:None,1000)
+        self.assertEqual(visited,["taiwan"]*8)
+        visited.clear()
+        process(queue,{},worker,lambda _:None,1000,can_add_korea=True)
+        self.assertEqual(visited,["taiwan"]*7+["korea"])
+        visited.clear()
+        process(queue[:9],{},worker,lambda _:None,1000)
+        self.assertEqual(visited,[])

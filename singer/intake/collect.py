@@ -15,6 +15,7 @@ from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
 from PIL import Image, ImageOps
+from discovery import with_suggestions
 from focus import MIN_TW, drama_run, select_due
 from stage import ROOT, ROLES, dump, key, read, source_key, require
 
@@ -39,11 +40,11 @@ def page(domain, **params):
     return data["query"]["pages"][0]
 
 
-def draft(name, market, folder, forbidden):
+def draft(name, market, folder, forbidden, named_file=None):
     article = page("zh.wikipedia.org", titles=name, prop="pageimages|pageprops",
                    piprop="name", pilicense="free", redirects=1)
     require("disambiguation" not in article.get("pageprops",{}), "ambiguous")
-    title = article.get("pageimage")
+    title = named_file or article.get("pageimage")
     # Taiwan infoboxes sometimes lack a lead image. Check only the same
     # article's Wikidata image claim, never an arbitrary search result.
     qid = article.get("pageprops",{}).get("wikibase_item","")
@@ -152,12 +153,15 @@ def process(queue, state, worker, save, now, limit=LIMIT, budget=150, can_add_ko
     return ("cooldown" if state.get("resumeAfter",0)>now else "checked" if changed else "nothing_due"), changed
 
 
-def collect_batch(queue, state, worker, save, now, manual=False, can_add_korea=False):
+def collect_batch(queue, state, worker, save, now, manual=False, can_add_korea=False, expand=None):
     version = hashlib.sha256(dump(queue).encode()).hexdigest()
     if state.get("queue") != version or manual:
         state.update(queue=version, emptyRuns=0)
     if state.get("emptyRuns",0) >= 2:
         return "paused", []
+    if expand and state.get("resumeAfter",0)<=now:
+        queue = expand(queue)
+        save(state)
     status, changed = process(queue,state,worker,save,now,can_add_korea=can_add_korea)
     if changed:
         state["emptyRuns"] = 0 if any("folder" in row for _,row in changed) else state.get("emptyRuns",0)+1
@@ -197,15 +201,17 @@ def main():
                 names.add(key(name))
     def worker(name, market):
         time.sleep(1)
-        return draft(name, market, folder, forbidden)
+        return draft(name, market, folder, forbidden, leads.get("commonsFiles",{}).get(name))
+    def expand(items):
+        return with_suggestions(items,names,state,int(time.time()),get,key,retry_time)
     status, changed = collect_batch(queue,state,worker,save,int(time.time()),os.environ.get("RESET_EMPTY")=="true",
-                                    can_add_korea=len(streak)==MIN_TW)
+                                    can_add_korea=len(streak)==MIN_TW,expand=expand)
     save(state)
     stats = dict(status=status, checked=len(changed), approvedTaiwanDramaRun=len(streak),
                  taiwanChecked=sum(r["market"]=="taiwan" for _,r in changed),
                  koreaChecked=sum(r["market"]=="korea" for _,r in changed), sources=sum("folder" in r for _,r in changed),
                  previews=sum(r["status"]=="preview" for _,r in changed), published=0,
-                 untried=sum(name not in state["rows"] for name,_ in queue), emptyRuns=state["emptyRuns"])
+                 untried=sum(name not in state.get("rows",{}) for name,_ in queue), emptyRuns=state["emptyRuns"])
     if status=="cooldown":
         stats["resumeAfterUTC"] = datetime.datetime.fromtimestamp(state["resumeAfter"],datetime.timezone.utc).isoformat()
     print(dump(stats))

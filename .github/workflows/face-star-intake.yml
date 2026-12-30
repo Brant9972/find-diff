@@ -16,6 +16,7 @@ on:
       - '.github/workflows/face-star-intake.yml'
       - 'singer/intake/collect.py'
       - 'singer/intake/focus.py'
+      - 'singer/intake/discovery.py'
       - 'singer/intake/preview.py'
       - 'singer/intake/leads.json'
 permissions:

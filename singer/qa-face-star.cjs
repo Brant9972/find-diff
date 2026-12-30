@@ -5,14 +5,24 @@ const crypto=require("node:crypto"),puppeteer=require("puppeteer-core");
 const {setTimeout:pause}=require("node:timers/promises");
 const live=process.argv.includes("--live");
 const base=live?"https://brant9972.github.io/find-diff/singer/":"http://127.0.0.1:8107/singer/";
-const batch=require("./batches/tw-kr-20261229-review.json");
+const original=require("./batches/tw-kr-20261229-review.json");
+const latest=require("./intake/latest.json");
+assert(/^[a-z0-9-]+$/.test(latest.batch));
+const evidenceFile="batches/"+latest.batch+"-review.json";
+const current=require("./"+evidenceFile);
+assert.equal(latest.batch,current.batch);
+assert(current.entries.length>0,"Release needs actual approved photos");
+const now=new Set(current.entries.map(e=>e.id));
+assert.equal(now.size,current.entries.length);
+// Play the newest batch first. Continue testing the original mobile regression set.
+const batch={entries:[...current.entries,...original.entries.filter(e=>!now.has(e.id))]};
 const variants=require("./photo-variants.json"), hints=require("./hints.json").entries;
 const catalog=require("./quiz-catalog.js"), markets=require("./regional-draw-policy.json").primaryMarketsById;
 const people=new Map(["questions","actors","variety"].flatMap(n=>require("./"+n+".json").questions.map(q=>[q.id,q])));
 const digest=bytes=>crypto.createHash("sha256").update(bytes).digest("hex");
 const KEY="singer-face-quiz-v1",PROFILE="singer-face-quiz-profile-v1";
 const read=f=>fs.readFileSync(path.join(__dirname,f));
-const expected=["index.html","style.css","regional-draw.js","game.js","quiz-catalog.js","questions.json","actors.json","variety.json","hints.json","photo-variants.json","regional-draw-policy.json"];
+const expected=["intake/latest.json",evidenceFile,"index.html","style.css","regional-draw.js","game.js","quiz-catalog.js","questions.json","actors.json","variety.json","hints.json","photo-variants.json","regional-draw-policy.json"];
 async function checkFile(file,hash,attempt){
  const r=await fetch(base+file+"?qa="+process.env.GITHUB_SHA+"-"+attempt,{cache:"no-store",signal:AbortSignal.timeout(20000)});
  assert.equal(r.status,200,file+" HTTP "+r.status);
@@ -22,7 +32,7 @@ async function checkServer(){
  for(let i=0;;i++){
   try{
    await checkFile("index.html",digest(read("index.html")),i);
-   await Promise.all(expected.slice(1).map(f=>checkFile(f,digest(read(f)),i)));
+   await Promise.all(expected.filter(f=>f!=="index.html").map(f=>checkFile(f,digest(read(f)),i)));
    break;
   }catch(e){
    if(i>=(live?30:1))throw e;
@@ -95,13 +105,20 @@ async function run(){
   }
   await page.select("#quizMode","mixed");await page.select("#roundSize","all");await click("startRound");await ready();
   assert.equal((await state()).deck.length,[...people.keys()].filter(id=>!["hongkong","mainland"].includes(markets[id])).length);
-  const lastPhoto={},deck=batch.entries.map(e=>e.id);
+  const lastPhoto={},afterPhoto={},deck=batch.entries.map(e=>e.id);
+  assert.equal(people.size,latest.after,"Wrong live roster size");
+  const newPeople=current.entries.filter(e=>people.get(e.id)?.photo===e.photo);
+  assert.equal(newPeople.length,latest.after-latest.before,"Roster delta differs from approved people");
   assert.equal(new Set(deck).size,deck.length);
   for(const e of batch.entries){
    const q=people.get(e.id);assert.equal(q.name,e.name);assert(hints[e.id]);
    assert.notEqual(markets[e.id],"japan");
    if(q.photo===e.photo)assert(["taiwan","korea"].includes(markets[e.id]),e.name);
-   if(q.photo!==e.photo){assert(variants[e.id].some(v=>v.photo===e.photo));lastPhoto[e.id]=q.photo;}
+   if(q.photo!==e.photo){
+    const photos=[q,...variants[e.id]],i=photos.findIndex(v=>v.photo===e.photo);
+    assert(i>0,e.photo);lastPhoto[e.id]=photos[i-1].photo;
+    afterPhoto[e.id]=photos[(i+1)%photos.length].photo;
+   }
   }
   await viewport(390,844);
   await page.evaluate((k,v)=>localStorage.setItem(k,JSON.stringify({lastPhoto:v})),PROFILE,lastPhoto);
@@ -138,11 +155,15 @@ async function run(){
   assert.equal(await text("summaryRate"),"100%");
   const alt=batch.entries.find(e=>Object.hasOwn(lastPhoto,e.id));
   await seed({...round,deck:[alt.id]});
-  assert.equal((await state()).variant,people.get(alt.id).photo);
+  assert.equal((await state()).variant,afterPhoto[alt.id]);
   await page.evaluate(()=>localStorage.setItem("singer-face-quiz-seen-v1",JSON.stringify(Object.keys(window.FaceStarCatalog.tierById).slice(0,200))));
   await reload();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("singer-face-quiz-seen-v1")).length),150);
   assert.deepEqual(errors,[]);
+  const summary=(live?"LIVE VERIFIED ":"PREVIEW ONLY ")+latest.batch+" | "+latest.before+" -> "+people.size+
+   " | new people "+newPeople.length+" | alternate portraits "+(now.size-newPeople.length)+" | images played "+now.size;
+  console.log(summary);
+  if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+"\n");
   console.log("PASS",live?"LIVE":"LOCAL",people.size,"people",batch.entries.length,"five-stage plays,",Object.keys(lastPhoto).length,"alternates");
  }finally{await browser.close();}
 }

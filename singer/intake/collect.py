@@ -3,7 +3,6 @@ import datetime
 import hashlib
 import html
 import io
-import itertools
 import json
 import os
 import re
@@ -16,6 +15,7 @@ from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
 from PIL import Image, ImageOps
+from focus import MIN_TW, drama_run, select_due
 from stage import ROOT, ROLES, dump, key, read, source_key, require
 
 AGENT = "FaceStarReview/1.0 (https://github.com/Brant9972/find-diff; editorial portrait checks)"
@@ -43,8 +43,20 @@ def draft(name, market, folder, forbidden):
     article = page("zh.wikipedia.org", titles=name, prop="pageimages|pageprops",
                    piprop="name", pilicense="free", redirects=1)
     require("disambiguation" not in article.get("pageprops",{}), "ambiguous")
-    require("pageimage" in article, "no_free_lead")
-    file = page("commons.wikimedia.org", titles="File:"+article["pageimage"],
+    title = article.get("pageimage")
+    # Taiwan infoboxes sometimes lack a lead image. Check only the same
+    # article's Wikidata image claim, never an arbitrary search result.
+    qid = article.get("pageprops",{}).get("wikibase_item","")
+    if not title and re.fullmatch(r"Q[0-9]+",qid):
+        query = urlencode(dict(action="wbgetclaims", format="json", entity=qid, property="P18"))
+        claims = json.loads(get("https://www.wikidata.org/w/api.php?"+query)).get("claims",{}).get("P18",[])
+        for claim in sorted(claims,key=lambda x: x.get("rank")!="preferred"):
+            if claim.get("rank") != "deprecated":
+                title = claim.get("mainsnak",{}).get("datavalue",{}).get("value")
+                if title:
+                    break
+    require(isinstance(title,str) and title.strip(), "no_free_lead")
+    file = page("commons.wikimedia.org", titles="File:"+title,
                 prop="imageinfo", iiprop="size|mime|url|extmetadata")
     require(file.get("imageinfo"), "no_source")
     info = file["imageinfo"][0]
@@ -75,7 +87,7 @@ def draft(name, market, folder, forbidden):
                 originalSha256=digest, originalUrl=url, source=source, title=file["title"][5:],
                 caption=field("ImageDescription"), artist=field("Artist"), credit=field("Credit") or file["title"],
                 attribution=field("Attribution") or field("Artist"), license=license_name, licenseUrl=lic+"/",
-                decision="pending", needs=["identity", "work", "audience", "five_stages"])
+                decision="pending", needs=["identity", "drama_credit", "audience", "five_stages"])
     # Keep the exact original for the reviewer. A detection is only a suggested crop.
     dest = folder/digest[:16]
     dest.mkdir(exist_ok=True)
@@ -100,7 +112,7 @@ def retry_time(header, now):
             return now + 3600
 
 
-def process(queue, state, worker, save, now, limit=LIMIT, budget=150):
+def process(queue, state, worker, save, now, limit=LIMIT, budget=150, can_add_korea=False):
     """One attempt per lead per run. Stop network access on a provider cooldown."""
     rows = state.setdefault("rows", {})
     if state.get("resumeAfter",0)>now:
@@ -110,7 +122,7 @@ def process(queue, state, worker, save, now, limit=LIMIT, budget=150):
     start = time.monotonic()
     until = start+budget
     changed = []
-    for name, market in due[:limit]:
+    for name, market in select_due(due, can_add_korea, limit):
         if time.monotonic() >= until:
             break
         attempts = rows.get(name,{}).get("tries",0)+1
@@ -140,13 +152,13 @@ def process(queue, state, worker, save, now, limit=LIMIT, budget=150):
     return ("cooldown" if state.get("resumeAfter",0)>now else "checked" if changed else "nothing_due"), changed
 
 
-def collect_batch(queue, state, worker, save, now, manual=False):
+def collect_batch(queue, state, worker, save, now, manual=False, can_add_korea=False):
     version = hashlib.sha256(dump(queue).encode()).hexdigest()
     if state.get("queue") != version or manual:
         state.update(queue=version, emptyRuns=0)
     if state.get("emptyRuns",0) >= 2:
         return "paused", []
-    status, changed = process(queue,state,worker,save,now)
+    status, changed = process(queue,state,worker,save,now,can_add_korea=can_add_korea)
     if changed:
         state["emptyRuns"] = 0 if any("folder" in row for _,row in changed) else state.get("emptyRuns",0)+1
     save(state)
@@ -177,17 +189,21 @@ def main():
     for group in read(ROOT/"photo-variants.json").values():
         forbidden.update(source_key(pic["attribution"]["source"]) for pic in group)
     queue = []
-    for pair in itertools.zip_longest(leads["taiwan"],leads["korea"]):
-        for market,name in zip(("taiwan","korea"),pair):
+    streak = drama_run(read(ROOT/"intake/latest.json"))
+    for market in ("taiwan","korea"):
+        for name in leads[market]:
             if name and key(name) not in names:
                 queue.append((name,market))
                 names.add(key(name))
     def worker(name, market):
         time.sleep(1)
         return draft(name, market, folder, forbidden)
-    status, changed = collect_batch(queue,state,worker,save,int(time.time()),os.environ.get("RESET_EMPTY")=="true")
+    status, changed = collect_batch(queue,state,worker,save,int(time.time()),os.environ.get("RESET_EMPTY")=="true",
+                                    can_add_korea=len(streak)==MIN_TW)
     save(state)
-    stats = dict(status=status, checked=len(changed), sources=sum("folder" in r for _,r in changed),
+    stats = dict(status=status, checked=len(changed), approvedTaiwanDramaRun=len(streak),
+                 taiwanChecked=sum(r["market"]=="taiwan" for _,r in changed),
+                 koreaChecked=sum(r["market"]=="korea" for _,r in changed), sources=sum("folder" in r for _,r in changed),
                  previews=sum(r["status"]=="preview" for _,r in changed), published=0,
                  untried=sum(name not in state["rows"] for name,_ in queue), emptyRuns=state["emptyRuns"])
     if status=="cooldown":

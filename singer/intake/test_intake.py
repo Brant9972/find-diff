@@ -80,7 +80,7 @@ class IntakeTests(unittest.TestCase):
             if name == "bad":
                 raise TimeoutError()
             return "file","preview"
-        queue = [("bad","taiwan"),("ok","korea")]
+        queue = [("bad","taiwan"),("ok","taiwan")]
         for now in (1000,5000,9000,13000):
             process(queue,state,worker,lambda _:None,now)
         self.assertEqual(state["rows"]["ok"]["tries"],1)
@@ -103,6 +103,6 @@ class IntakeTests(unittest.TestCase):
         manual = copy.deepcopy(state)
         collect_batch(queue,manual,lookup,lambda _:None,9000,manual=True)
         self.assertEqual(manual["emptyRuns"],0)
-        collect_batch(queue+[("new","korea")],state,lookup,lambda _:None,9000)
+        collect_batch(queue+[("new","taiwan")],state,lookup,lambda _:None,9000)
         self.assertEqual(state["rows"]["new"]["status"],"preview")
         self.assertEqual(state["emptyRuns"],0)

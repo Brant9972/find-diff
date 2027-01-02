@@ -586,7 +586,8 @@
     "kr26_krystal",
     "kr26_jaejoong",
     "kr26_hyuna",
-    "kr26_han_gain"
+    "kr26_han_gain",
+    "kr27_jungho"
    ]
   },
   {
@@ -1915,7 +1916,8 @@
   "tw26_porima": 2,
   "tw26_yosing": 1,
   "tw26_joanne": 1,
-  "tw26_huang_diyang": 1
+  "tw26_huang_diyang": 1,
+  "kr27_jungho": 1
  },
  "limitedIds": [
   "s036",
